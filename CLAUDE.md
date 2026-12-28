@@ -5,7 +5,7 @@
 ## 架構
 - 網站：GitHub Pages，https://lauralaiii.github.io/Work/ （main 分支、根目錄）
 - 單一檔案 `index.html`（無建置步驟），Firebase compat SDK 10.12.2
-- `config.js`：Firebase 設定（專案：見 config.js 的 projectId）
+- `config.js`：Firebase 設定（專案 `work-b20e5`，使用者的 Google 帳號擁有）
 - 登入：Firebase Authentication（Google），**只用 signInWithPopup**（iPhone Safari 用 redirect 會出現 missing initial state 錯誤）
 - 任何 Google 帳號都能登入（沒有白名單）
 
