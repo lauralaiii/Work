@@ -71,6 +71,12 @@ main{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px)
 .pal .in{max-width:720px;margin:0 auto}
 .pal .hint{font-size:12px;color:var(--mu);margin:0 2px 6px;display:flex;gap:8px;align-items:center}
 .pal .hint span{flex:1}
+.done{background:#16a34a;color:#fff;border:0;border-radius:10px;padding:7px 16px;font-weight:700;font-size:15px;box-shadow:0 2px 8px rgba(22,163,74,.35)}
+.editing{outline:3px solid var(--ac);outline-offset:2px}
+.edbar{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:8px 12px;border-radius:12px;background:var(--acs);color:var(--ac);font-weight:700;font-size:14px}
+.edbar span{flex:1}
+.edbar.look{background:var(--bg);color:var(--mu);font-weight:500}
+.edbar .done[hidden]{display:none}
 .pal .row{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
 .br{flex:none;border:2px solid transparent;border-radius:12px;padding:6px 10px;background:var(--bg);display:flex;flex-direction:column;align-items:center;min-width:58px;line-height:1.2}
 .br .s{font-weight:700;font-size:16px;color:#fff;padding:1px 7px;border-radius:6px}
@@ -169,6 +175,7 @@ td .t{display:block;font-size:10px;color:var(--mu)}
   <section id=v_mine>
     <div class=card>
       <div class=mnav><button id=m_p type=button aria-label=上個月>‹</button><b id=m_t></b><button id=m_n type=button aria-label=下個月>›</button><button id=m_td class=tdy type=button>本月</button></div>
+      <div class="edbar look" id=edbar><span id=edtx>✏️ 排班中</span><button class=done id=done2 type=button>✅ 完成</button></div>
       <div class=wk><div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div></div>
       <div class=grid id=grid></div>
       <div class=info id=info></div>
@@ -244,7 +251,7 @@ td .t{display:block;font-size:10px;color:var(--mu)}
 
 <div class=pal id=pal>
   <div class=in>
-    <div class=hint><span id=hint>選一個班別，再點或滑過日期，就能排上去</span><button class=lnk id=undo type=button disabled>↶ 復原</button></div>
+    <div class=hint><span id=hint>選一個班別，再點或滑過日期，就能排上去</span><button class=lnk id=undo type=button disabled>↶ 復原</button><button class=done id=done type=button hidden>✅ 完成</button></div>
     <div class=row id=brushes></div>
   </div>
 </div>
@@ -380,6 +387,7 @@ $('st').onclick=function(){var m=pendingAny()?(navigator.onLine?'正在把資料
   SYNC.err?SYNC.err+'。請確認網路，或重新整理頁面。':window.__PREVIEW?'預覽版只存在這台裝置。正式版會自動上傳到你的 Google 帳號，換手機、電腦都看得到。':'你的班表都已經存到雲端了（最後一次 '+hhmm(SYNC.last)+'）。不用按儲存，排好就會自動上傳。';alert(m)};
 /* ---------- 分頁 ---------- */
 $('tabs').onclick=function(e){var b=e.target.closest('button[data-v]');if(!b)return;S.view=b.getAttribute('data-v');
+  if(S.view!=='mine'&&S.brush!=='look'){flush();S.brush='look';renderBrushes();$('grid').classList.remove('paint')}
   [].forEach.call(this.children,function(x){x.classList.toggle('on',x===b)});
   ['mine','tog','types','share'].forEach(function(v){$('v_'+v).hidden=v!==S.view});
   $('pal').hidden=S.view!=='mine';document.querySelector('main').style.paddingBottom=S.view==='mine'?'':'40px';
@@ -416,8 +424,12 @@ function renderBrushes(){var h=S.types.map(function(t){return'<button type=butto
   h+='<button type=button class="br tool'+(S.brush==='look'?' on':'')+'" data-b=look><span class=s>👆</span><span class=tm>只查看</span></button>';
   h+='<button type=button class="br tool" data-b=edit><span class=s>✏️</span><span class=tm>編輯班別</span></button>';
   $('brushes').innerHTML=h;
+  var ed=S.brush!=='look',bt=typeOf(S.types,S.brush);$('done').hidden=!ed;$('done2').hidden=!ed;$('edbar').classList.toggle('look',!ed);$('grid').parentNode.classList.toggle('editing',ed);
+  $('edtx').textContent=S.brush==='erase'?'🧽 清除中：點日期會把班清掉':bt?'✏️ 排班中：點日期會排上「'+bt.name+'」':S.brush==='look'?'👆 只查看中：點日期不會修改':'✏️ 排班中';
   var t=typeOf(S.types,S.brush);
   $('hint').textContent=S.brush==='erase'?'點或滑過日期，把班清掉':S.brush==='look'?'👆 查看模式：點日期只會看班。要排班，請先選下面的班別':t?'點或滑過日期排「'+t.name+'」；再點一次同一天可取消':'選一個班別，再點或滑過日期'}
+function doneEdit(){flush();S.brush='look';renderBrushes();$('grid').classList.remove('paint');$('info').textContent='';toast('✅ 已完成，回到只查看')}
+$('done').onclick=doneEdit;$('done2').onclick=doneEdit;
 $('brushes').onclick=function(e){var b=e.target.closest('[data-b]');if(!b)return;if(b.getAttribute('data-b')==='edit'){$('tabs').querySelector('[data-v=types]').click();window.scrollTo(0,0);return}S.brush=b.getAttribute('data-b');renderBrushes();$('grid').classList.toggle('paint',S.brush!=='look');$('info').textContent=''};
 
 /* 點／滑過日期來排班 */
