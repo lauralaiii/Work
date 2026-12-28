@@ -72,6 +72,8 @@ main{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px)
 .pal .hint{font-size:12px;color:var(--mu);margin:0 2px 6px;display:flex;gap:8px;align-items:center}
 .pal .hint span{flex:1}
 .done{background:#16a34a;color:#fff;border:0;border-radius:10px;padding:7px 16px;font-weight:700;font-size:15px;box-shadow:0 2px 8px rgba(22,163,74,.35)}
+.cancel{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:7px 12px;font-weight:600;font-size:15px}
+.cancel[hidden]{display:none}
 .editing{outline:3px solid var(--ac);outline-offset:2px}
 .edbar{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:8px 12px;border-radius:12px;background:var(--acs);color:var(--ac);font-weight:700;font-size:14px}
 .edbar span{flex:1}
@@ -128,6 +130,10 @@ tr.td td:first-child{color:var(--ac);font-weight:700}
 tr.all td{background:var(--acs)}
 td .c{display:inline-block;min-width:30px;padding:1px 6px;border-radius:6px;color:#fff;font-weight:700}
 td .t{display:block;font-size:10px;color:var(--mu)}
+.mg{margin-top:14px;border-top:1px solid var(--bd);padding-top:10px}
+.mg summary{font-weight:600;cursor:pointer;padding:4px 0}
+.mgh{font-size:13px;color:var(--mu);margin:12px 0 2px}
+.pp .on2{color:var(--ac);border-color:var(--ac)}
 .badge{font-size:11px;margin-left:4px}
 .stk{position:sticky;top:0;z-index:25;background:var(--bg);margin:0 -12px;padding:6px 12px 8px}
 .stk .tabs{margin-bottom:6px}
@@ -175,7 +181,7 @@ td .t{display:block;font-size:10px;color:var(--mu)}
   <section id=v_mine>
     <div class=card>
       <div class=mnav><button id=m_p type=button aria-label=上個月>‹</button><b id=m_t></b><button id=m_n type=button aria-label=下個月>›</button><button id=m_td class=tdy type=button>本月</button></div>
-      <div class="edbar look" id=edbar><span id=edtx>✏️ 排班中</span><button class=done id=done2 type=button>✅ 完成</button></div>
+      <div class="edbar look" id=edbar><span id=edtx>✏️ 排班中</span><button class=cancel id=cancel2 type=button hidden>✖ 取消</button><button class=done id=done2 type=button hidden>✅ 完成</button></div>
       <div class=wk><div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div></div>
       <div class=grid id=grid></div>
       <div class=info id=info></div>
@@ -189,6 +195,11 @@ td .t{display:block;font-size:10px;color:var(--mu)}
       <div class=mnav><button id=t_p type=button aria-label=上個月>‹</button><b id=t_t></b><button id=t_n type=button aria-label=下個月>›</button><button id=t_td class=tdy type=button>本月</button></div>
       <div class=ppl id=ppl></div>
       <div id=tog></div>
+      <details class=mg id=mg><summary>👥 管理分享（隨時可以停止）</summary>
+        <div class=mgh>我分享給這些人看</div><div id=mg_out></div>
+        <button type=button class=lnk id=mg_add style="margin-top:6px">＋ 新增分享對象</button>
+        <div class=mgh>分享給我的人（不想看到可以隱藏）</div><div id=mg_in></div>
+      </details>
       <p class=fine>🎉 ＝ 勾選的人那天都是休假類的班別。</p>
     </div>
   </section>
@@ -251,7 +262,7 @@ td .t{display:block;font-size:10px;color:var(--mu)}
 
 <div class=pal id=pal>
   <div class=in>
-    <div class=hint><span id=hint>選一個班別，再點或滑過日期，就能排上去</span><button class=lnk id=undo type=button disabled>↶ 復原</button><button class=done id=done type=button hidden>✅ 完成</button></div>
+    <div class=hint><span id=hint>選一個班別，再點或滑過日期，就能排上去</span><button class=lnk id=undo type=button disabled>↶ 復原</button><button class=cancel id=cancel type=button hidden>✖ 取消</button><button class=done id=done type=button hidden>✅ 完成</button></div>
     <div class=row id=brushes></div>
   </div>
 </div>
@@ -273,7 +284,7 @@ var DEF_TYPES=[
 ];
 var WD=['日','一','二','三','四','五','六'];
 var S={uid:null,email:'',name:'',types:[],viewers:[],ym:'',days:{},brush:null,view:'mine',
-  friends:{},sel:{},pend:null,undo:[],loaded:false};
+  friends:{},sel:{},pend:null,undo:[],loaded:false,esnap:{}};
 var db=null,auth=null,U={};
 
 /* ---------- 小工具 ---------- */
@@ -337,7 +348,7 @@ auth.onAuthStateChanged(function(u){
 /* ---------- 雲端 ---------- */
 function myRef(){return db.collection('schedules').doc(S.uid)}
 function monRef(uid,ym){return db.collection('schedules').doc(uid).collection('months').doc(ym)}
-function saveMe(extra){var o={name:S.name,email:S.email,viewers:S.viewers,types:S.types,theme:S.theme||'auto',u:Date.now()};if(extra)for(var k in extra)o[k]=extra[k];
+function saveMe(extra){var o={name:S.name,email:S.email,viewers:S.viewers,types:S.types,theme:S.theme||'auto',hidden:S.hidden||[],u:Date.now()};if(extra)for(var k in extra)o[k]=extra[k];
   return track(myRef().set(o,{merge:true})).catch(function(){if(SYNC.retry)return;SYNC.retry=setTimeout(function(){SYNC.retry=null;saveMe()},5000);stRender()})}
 function start(){
   if(U.me)U.me();
@@ -346,7 +357,7 @@ function start(){
     if(!s.exists){S.types=DEF_TYPES.slice();S.viewers=[];saveMe();S.loaded=true;afterTypes();return}
     var d=s.data()||{};
     S.types=Array.isArray(d.types)&&d.types.length?d.types:DEF_TYPES.slice();
-    S.viewers=Array.isArray(d.viewers)?d.viewers:[];
+    S.viewers=Array.isArray(d.viewers)?d.viewers:[];S.hidden=Array.isArray(d.hidden)?d.hidden:[];Object.keys(S.friends).forEach(function(id){S.sel[id]=S.hidden.indexOf(id)<0});
     if(d.name)S.name=d.name;
     if(d.theme&&d.theme!==S.theme)applyTheme(d.theme);
     if(d.email!==S.email)saveMe();
@@ -358,7 +369,7 @@ function start(){
   U.fr=db.collection('schedules').where('viewers','array-contains',S.email).onSnapshot(function(q){
     var seen={};
     q.docs.forEach(function(d){if(d.id===S.uid)return;seen[d.id]=1;var x=d.data()||{};var f=S.friends[d.id]||(S.friends[d.id]={days:{},ym:''});
-      f.name=x.name||x.email||'朋友';f.email=x.email||'';f.types=Array.isArray(x.types)?x.types:[];if(!(d.id in S.sel))S.sel[d.id]=true});
+      f.name=x.name||x.email||'朋友';f.email=x.email||'';f.types=Array.isArray(x.types)?x.types:[];if(!(d.id in S.sel))S.sel[d.id]=(S.hidden||[]).indexOf(d.id)<0});
     Object.keys(S.friends).forEach(function(id){if(!seen[id]){var f=S.friends[id];if(f.un)f.un();delete S.friends[id];delete S.sel[id]}});
     subFriends();renderTog();renderShare();
   },function(){});
@@ -387,7 +398,7 @@ $('st').onclick=function(){var m=pendingAny()?(navigator.onLine?'正在把資料
   SYNC.err?SYNC.err+'。請確認網路，或重新整理頁面。':window.__PREVIEW?'預覽版只存在這台裝置。正式版會自動上傳到你的 Google 帳號，換手機、電腦都看得到。':'你的班表都已經存到雲端了（最後一次 '+hhmm(SYNC.last)+'）。不用按儲存，排好就會自動上傳。';alert(m)};
 /* ---------- 分頁 ---------- */
 $('tabs').onclick=function(e){var b=e.target.closest('button[data-v]');if(!b)return;S.view=b.getAttribute('data-v');
-  if(S.view!=='mine'&&S.brush!=='look'){flush();S.brush='look';renderBrushes();$('grid').classList.remove('paint')}
+  if(S.view!=='mine'&&S.brush!=='look'){flush();S.esnap={};S.brush='look';renderBrushes();$('grid').classList.remove('paint')}
   [].forEach.call(this.children,function(x){x.classList.toggle('on',x===b)});
   ['mine','tog','types','share'].forEach(function(v){$('v_'+v).hidden=v!==S.view});
   $('pal').hidden=S.view!=='mine';document.querySelector('main').style.paddingBottom=S.view==='mine'?'':'40px';
@@ -424,11 +435,18 @@ function renderBrushes(){var h=S.types.map(function(t){return'<button type=butto
   h+='<button type=button class="br tool'+(S.brush==='look'?' on':'')+'" data-b=look><span class=s>👆</span><span class=tm>只查看</span></button>';
   h+='<button type=button class="br tool" data-b=edit><span class=s>✏️</span><span class=tm>編輯班別</span></button>';
   $('brushes').innerHTML=h;
-  var ed=S.brush!=='look',bt=typeOf(S.types,S.brush);$('done').hidden=!ed;$('done2').hidden=!ed;$('edbar').classList.toggle('look',!ed);$('grid').parentNode.classList.toggle('editing',ed);
+  var ed=S.brush!=='look',bt=typeOf(S.types,S.brush);$('done').hidden=!ed;$('done2').hidden=!ed;$('cancel').hidden=!ed;$('cancel2').hidden=!ed;$('edbar').classList.toggle('look',!ed);$('grid').parentNode.classList.toggle('editing',ed);
   $('edtx').textContent=S.brush==='erase'?'🧽 清除中：點日期會把班清掉':bt?'✏️ 排班中：點日期會排上「'+bt.name+'」':S.brush==='look'?'👆 只查看中：點日期不會修改':'✏️ 排班中';
   var t=typeOf(S.types,S.brush);
   $('hint').textContent=S.brush==='erase'?'點或滑過日期，把班清掉':S.brush==='look'?'👆 查看模式：點日期只會看班。要排班，請先選下面的班別':t?'點或滑過日期排「'+t.name+'」；再點一次同一天可取消':'選一個班別，再點或滑過日期'}
-function doneEdit(){flush();S.brush='look';renderBrushes();$('grid').classList.remove('paint');$('info').textContent='';toast('✅ 已完成，回到只查看')}
+function toLook(){S.brush='look';S.esnap={};renderBrushes();$('grid').classList.remove('paint');$('info').textContent=''}
+function cancelEdit(){var ks=Object.keys(S.esnap);if(!ks.length){toLook();return}
+  if(!confirm('要取消這次的排班嗎？\n剛剛排的班會全部還原。'))return;
+  clearTimeout(saveT);S.pend=null;
+  ks.forEach(function(ym){var d=S.esnap[ym];if(ym===S.ym){S.days=JSON.parse(JSON.stringify(d));renderMine();queueSave()}else track(monRef(S.uid,ym).set({d:d,u:Date.now()})).catch(function(){})});
+  S.undo=[];$('undo').disabled=true;toLook();flush();renderTog();toast('已取消，班表還原了')}
+$('cancel').onclick=cancelEdit;$('cancel2').onclick=cancelEdit;
+function doneEdit(){flush();S.esnap={};S.brush='look';renderBrushes();$('grid').classList.remove('paint');$('info').textContent='';toast('✅ 已完成，回到只查看')}
 $('done').onclick=doneEdit;$('done2').onclick=doneEdit;
 $('brushes').onclick=function(e){var b=e.target.closest('[data-b]');if(!b)return;if(b.getAttribute('data-b')==='edit'){$('tabs').querySelector('[data-v=types]').click();window.scrollTo(0,0);return}S.brush=b.getAttribute('data-b');renderBrushes();$('grid').classList.toggle('paint',S.brush!=='look');$('info').textContent=''};
 
@@ -450,7 +468,7 @@ grid.addEventListener('pointerdown',function(e){var d=dayAt(e.clientX,e.clientY)
   try{grid.setPointerCapture(e.pointerId)}catch(x){}
   paint(d)});
 grid.addEventListener('pointermove',function(e){if(!stroke||e.pointerId!==stroke.id)return;e.preventDefault();var d=dayAt(e.clientX,e.clientY);if(d)paint(d)});
-function endStroke(){if(!stroke)return;var s=stroke;stroke=null;if(!s.changed)return;S.undo.push({ym:S.ym,days:s.before});if(S.undo.length>30)S.undo.shift();$('undo').disabled=false;renderSum();queueSave();renderTog()}
+function endStroke(){if(!stroke)return;var s=stroke;stroke=null;if(!s.changed)return;if(!(S.ym in S.esnap))S.esnap[S.ym]=s.before;S.undo.push({ym:S.ym,days:s.before});if(S.undo.length>30)S.undo.shift();$('undo').disabled=false;renderSum();queueSave();renderTog()}
 grid.addEventListener('pointerup',endStroke);grid.addEventListener('pointercancel',endStroke);grid.addEventListener('lostpointercapture',endStroke);
 grid.addEventListener('contextmenu',function(e){e.preventDefault()});
 $('undo').onclick=function(){var u=S.undo.pop();if(!u)return;if(u.ym!==S.ym){S.undo=[];this.disabled=true;return}S.days=u.days;renderMine();queueSave();renderTog();this.disabled=!S.undo.length;toast('已復原')};
@@ -499,10 +517,10 @@ $('vw_ok').onclick=function(){var v=$('vw').value.trim().toLowerCase();vwErr('')
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))return vwErr('Email 格式不對，請再檢查一下');
   if(v===S.email)return vwErr('這是你自己的 Gmail');
   if(S.viewers.indexOf(v)>=0)return vwErr('已經分享給這個人了');
-  S.viewers=S.viewers.concat([v]);$('vw').value='';saveMe();renderShare();toast('已分享給 '+v)};
+  S.viewers=S.viewers.concat([v]);$('vw').value='';saveMe();renderShare();renderTog();toast('已分享給 '+v)};
 $('vw').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();$('vw_ok').click()}};
 $('vlist').onclick=function(e){var b=e.target.closest('[data-rm]');if(!b)return;var v=b.getAttribute('data-rm');
-  if(!confirm('不再分享給 '+v+'？'))return;S.viewers=S.viewers.filter(function(x){return x!==v});saveMe();renderShare()};
+  if(!confirm('不再分享給 '+v+'？'))return;S.viewers=S.viewers.filter(function(x){return x!==v});saveMe();renderShare();renderTog()};
 
 
 /* ---------- 主題顏色 ---------- */
@@ -535,7 +553,7 @@ applyTheme(window.__customTheme?'custom:'+window.__customTheme:(function(){try{r
 /* ---------- 一起看 ---------- */
 function people(){var P=[{id:S.uid,name:'我',types:S.types,days:S.days}];
   Object.keys(S.friends).sort(function(a,b){return(S.friends[a].name||'').localeCompare(S.friends[b].name||'')}).forEach(function(id){var f=S.friends[id];P.push({id:id,name:f.name,types:f.types||[],days:f.days||{}})});return P}
-function renderTog(){if(!S.uid)return;$('t_t').textContent=ymTitle(S.ym);
+function renderTog(){if(!S.uid)return;renderMg();$('t_t').textContent=ymTitle(S.ym);
   if(!(S.uid in S.sel))S.sel[S.uid]=true;
   var P=people();
   $('ppl').innerHTML=P.map(function(p){return'<button type=button data-p="'+esc(p.id)+'" class="'+(S.sel[p.id]?'on':'')+'">'+esc(p.name)+'</button>'}).join('');
@@ -547,7 +565,16 @@ function renderTog(){if(!S.uid)return;$('t_t').textContent=ymTitle(S.ym);
       return'<td>'+(t?'<span class=c style="background:'+esc(t.color)+'">'+esc(t.short||t.name.slice(0,1))+'</span>'+(tmLabel(t)?'<span class=t>'+tmLabel(t)+'</span>':''):'<span style="color:var(--mu)">·</span>')+'</td>'}).join('');
     h+='<tr class="'+((w===0||w===6)?'we ':'')+(isToday(S.ym,d)?'td ':'')+(allOff?'all':'')+'"><td>'+(+pp[1])+'/'+d+' '+WD[w]+(allOff?'<span class=badge>🎉</span>':'')+'</td>'+cells+'</tr>'}
   $('tog').innerHTML=h+'</tbody></table></div>'}
-$('ppl').onclick=function(e){var b=e.target.closest('[data-p]');if(!b)return;var id=b.getAttribute('data-p');S.sel[id]=!S.sel[id];renderTog()};
+function setShow(id,on){S.sel[id]=on;if(id!==S.uid){var h=(S.hidden||[]).filter(function(x){return x!==id});if(!on)h.push(id);S.hidden=h;saveMe()}renderTog()}
+$('ppl').onclick=function(e){var b=e.target.closest('[data-p]');if(!b)return;var id=b.getAttribute('data-p');setShow(id,!S.sel[id])};
+function renderMg(){if(!$('mg_out'))return;
+  $('mg_out').innerHTML=S.viewers.length?S.viewers.map(function(v){return'<div class=pp><span>'+esc(v)+'</span><button type=button data-stop="'+esc(v)+'">停止分享</button></div>'}).join(''):'<div class=empty>目前沒有分享給任何人。</div>';
+  var F=Object.keys(S.friends);
+  $('mg_in').innerHTML=F.length?F.map(function(id){var f=S.friends[id],on=!!S.sel[id];return'<div class=pp><span>'+esc(f.name)+'<br><small style="color:var(--mu)">'+esc(f.email)+'</small></span><button type=button data-vis="'+esc(id)+'" class="'+(on?'':'on2')+'">'+(on?'隱藏':'顯示')+'</button></div>'}).join(''):'<div class=empty>目前沒有人分享給你。</div>'}
+$('mg').onclick=function(e){var a=e.target.closest('[data-stop]'),b=e.target.closest('[data-vis]');
+  if(a){var v=a.getAttribute('data-stop');if(!confirm('停止分享給 '+v+'？\n對方之後就看不到你的班表了。'))return;S.viewers=S.viewers.filter(function(x){return x!==v});saveMe();renderShare();renderTog();toast('已停止分享給 '+v);return}
+  if(b){var id=b.getAttribute('data-vis');setShow(id,!S.sel[id])}};
+$('mg_add').onclick=function(){$('tabs').querySelector('[data-v=share]').click();window.scrollTo(0,0);setTimeout(function(){$('vw').focus()},50)};
 })();
 </script>
 </body>
