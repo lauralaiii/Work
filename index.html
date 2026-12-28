@@ -75,6 +75,17 @@ main{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px)
 .tg .day .pt{position:absolute;top:2px;right:3px;font-size:9px}
 .tlg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mu);margin:6px 0}
 .tinf .ir{display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap}
+.day .c.pop{animation:pop .32s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.4);opacity:.3}60%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}
+.day.today{animation:breathe 2.4s ease-in-out infinite}
+@keyframes breathe{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ac) 0%,transparent)}50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 35%,transparent)}}
+.grid.sl-l{animation:slL .28s ease-out}.grid.sl-r{animation:slR .28s ease-out}
+@keyframes slL{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes slR{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}
+.cd{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.cd span{background:var(--acs);border-radius:999px;padding:5px 11px;font-size:13px;line-height:1.3}
+.cd b{font-weight:700}
+@media (prefers-reduced-motion:reduce){.day .c.pop,.day.today,.grid.sl-l,.grid.sl-r{animation:none}}
 .day.sel{outline:3px solid var(--ac);outline-offset:-1px}
 .pal{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--bd);padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);box-shadow:0 -4px 16px rgba(0,0,0,.06)}
 .pal .in{max-width:720px;margin:0 auto}
@@ -232,6 +243,7 @@ td .nt{display:block;font-size:10px;color:var(--mu);max-width:90px;overflow:hidd
   <section id=v_mine>
     <div class=card>
       <div class=mnav><button id=m_p type=button aria-label=上個月>‹</button><b id=m_t></b><button id=m_n type=button aria-label=下個月>›</button><button id=m_td class=tdy type=button>本月</button></div>
+      <div class=cd id=cd></div>
       <div class="edbar look" id=edbar><span id=edtx>✏️ 排班中</span><button class=cancel id=cancel2 type=button hidden>✖ 取消</button><button class=done id=done2 type=button hidden>✅ 完成</button></div>
       <div class=wk><div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div></div>
       <div class=grid id=grid></div>
@@ -380,6 +392,22 @@ function holYear(y){var o={},p=y+'-';Object.keys(HOL).forEach(function(k){if(k.i
 function holSet(y,o){var p=y+'-';Object.keys(HOL).forEach(function(k){if(k.indexOf(p)===0)delete HOL[k]});Object.assign(HOL,o)}
 function holOf(ym,d){return HOL[ym+'-'+pad(+d)]||null}
 function isRed(ym,d){var ho=holOf(ym,d);if(ho)return ho[0]==='h';var p=ym.split('-'),w=new Date(+p[0],+p[1]-1,+d).getDay();return w===0||w===6}
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+/* ---------- 倒數提示（今天／明天／下一個休假） ---------- */
+var CD={};
+function subCd(){var a=todayYm(),b=ymAdd(a,1);[a,b].forEach(function(ym){if(CD[ym])return;CD[ym]={d:{}};
+  CD[ym].un=monRef(S.uid,ym).onSnapshot(function(s){var x=s.exists?(s.data()||{}):{};CD[ym].d=(x.d&&typeof x.d==='object')?x.d:{};renderCd()},function(){})});
+  Object.keys(CD).forEach(function(ym){if(ym!==a&&ym!==b){if(CD[ym].un)CD[ym].un();delete CD[ym]}})}
+function cdDay(dt){var ym=ymOf(dt),d=String(dt.getDate()),src=ym===S.ym?S.days:(CD[ym]&&CD[ym].d)||{};return typeOf(S.types,src[d])}
+function renderCd(){var e=$('cd');if(!e||!S.uid)return;subCd();var now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),out=[];
+  var lab=function(t){return t?esc(t.name)+(t.off?'':' '+tmLabel(t)):'沒排班'};
+  var tt=cdDay(t0),tm=new Date(t0);tm.setDate(tm.getDate()+1);var tmt=cdDay(tm);
+  out.push('<span>今天：<b>'+(tt&&tt.off?'休假 🎈':lab(tt))+'</b></span>');
+  out.push('<span>明天：<b>'+(tmt&&tmt.off?'休假 🎈':lab(tmt))+'</b></span>');
+  if(!(tt&&tt.off)){var end=new Date(t0.getFullYear(),t0.getMonth()+2,0),k=0,dt=new Date(t0);
+    while(dt<=end){var t=cdDay(dt);if(t&&t.off)break;dt.setDate(dt.getDate()+1);k++}
+    if(dt<=end&&k>1)out.push('<span>🎈 下一個休假：<b>'+(dt.getMonth()+1)+'/'+dt.getDate()+'（'+WD[dt.getDay()]+'）</b>，還有 <b>'+k+'</b> 天</span>')}
+  e.innerHTML=out.join('')}
 /* ---------- 小工具 ---------- */
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function pad(n){return(n<10?'0':'')+n}
@@ -501,7 +529,8 @@ $('tabs').onclick=function(e){var b=e.target.closest('button[data-v]');if(!b)ret
   $('pal').hidden=S.view!=='mine';document.querySelector('main').style.paddingBottom=S.view==='mine'?'':'40px';
   if(S.view==='tog')renderTog();if(S.view==='types')renderTypes();if(S.view==='share')renderShare()};
 
-function goMonth(ym){if(NT.timer)noteSave();if(EX.timer)exSave();NT.d=null;TG.d=null;$('info').innerHTML='';flush();S.ym=ym;S.undo=[];$('undo').disabled=true;subMonth();subFriends();renderTog()}
+function slide(dir){['grid','tgrid'].forEach(function(id){var g=$(id);if(!g)return;g.classList.remove('sl-l','sl-r');void g.offsetWidth;g.classList.add(dir>0?'sl-l':'sl-r')})}
+function goMonth(ym){var dir=ym>S.ym?1:-1;setTimeout(function(){slide(dir)},0);if(NT.timer)noteSave();if(EX.timer)exSave();NT.d=null;TG.d=null;$('info').innerHTML='';flush();S.ym=ym;S.undo=[];$('undo').disabled=true;subMonth();subFriends();renderTog()}
 $('m_p').onclick=$('t_p').onclick=function(){goMonth(ymAdd(S.ym,-1))};
 $('m_n').onclick=$('t_n').onclick=function(){goMonth(ymAdd(S.ym,1))};
 $('m_td').onclick=$('t_td').onclick=function(){if(S.ym!==todayYm())goMonth(todayYm())};
@@ -522,7 +551,7 @@ function renderMine(){
   var g=$('grid'),n=dim(S.ym),w=wd0(S.ym),h='';
   for(var i=0;i<w;i++)h+='<div class="day blank"></div>';
   for(var d=1;d<=n;d++){var ho=holOf(S.ym,d);h+='<div class="day'+(isToday(S.ym,d)?' today':'')+(ho&&ho[0]==='h'?' hol':'')+(isRed(S.ym,d)?' red':'')+'" data-d="'+d+'">'+cellHTML(d)+'</div>'}
-  g.innerHTML=h;g.classList.toggle('paint',S.brush!=='look');renderSum()}
+  g.innerHTML=h;g.classList.toggle('paint',S.brush!=='look');renderSum();renderCd()}
 function renderCell(d){var c=$('grid').querySelector('[data-d="'+d+'"]');if(c)c.innerHTML=cellHTML(d)}
 function renderSum(){var cnt={},tot=0,work=0;Object.keys(S.days).forEach(function(d){if(+d>dim(S.ym))return;var t=typeOf(S.types,S.days[d]);if(!t)return;cnt[t.id]=(cnt[t.id]||0)+1;tot+=hrs(t);if(!t.off)work++});
   var h=S.types.filter(function(t){return cnt[t.id]}).map(function(t){return'<span><i class=dot style="background:'+esc(t.color)+'"></i>'+esc(t.name)+' <b>'+cnt[t.id]+'</b> 天</span>'}).join('');
@@ -558,12 +587,12 @@ function renderBrushes(){var h=S.types.map(function(t){return'<button type=butto
   $('hint').textContent=S.brush==='erase'?'點或滑過日期，把班清掉':S.brush==='look'?'👆 查看模式：點日期只會看班。要排班，請先選下面的班別':t?'點或滑過日期排「'+t.name+'」；再點一次同一天可取消':'選一個班別，再點或滑過日期'}
 function toLook(){S.brush='look';S.esnap={};renderBrushes();$('grid').classList.remove('paint');$('info').textContent=''}
 function cancelEdit(){var ks=Object.keys(S.esnap);if(!ks.length){toLook();return}
-  if(!confirm('要取消這次的排班嗎？\n剛剛排的班會全部還原。'))return;
+  if(!confirm('要取消這次的排班嗎？\n剛剛排的班會全部還原。'))return;buzz(20);
   clearTimeout(saveT);S.pend=null;
   ks.forEach(function(ym){var d=S.esnap[ym];if(ym===S.ym){S.days=JSON.parse(JSON.stringify(d));renderMine();queueSave()}else track(monRef(S.uid,ym).update({d:d,u:Date.now()})).catch(function(){})});
   S.undo=[];$('undo').disabled=true;toLook();flush();renderTog();toast('已取消，班表還原了')}
 $('cancel').onclick=cancelEdit;$('cancel2').onclick=cancelEdit;
-function doneEdit(){flush();S.esnap={};S.brush='look';renderBrushes();$('grid').classList.remove('paint');$('info').textContent='';toast('✅ 已完成，回到只查看')}
+function doneEdit(){flush();buzz([12,60,12]);S.esnap={};S.brush='look';renderBrushes();$('grid').classList.remove('paint');$('info').textContent='';toast('✅ 已完成，回到只查看')}
 $('done').onclick=doneEdit;$('done2').onclick=doneEdit;
 $('brushes').onclick=function(e){var b=e.target.closest('[data-b]');if(!b)return;if(b.getAttribute('data-b')==='edit'){$('tabs').querySelector('[data-v=types]').click();window.scrollTo(0,0);return}S.brush=b.getAttribute('data-b');renderBrushes();$('grid').classList.toggle('paint',S.brush!=='look');$('info').textContent=''};
 
@@ -573,7 +602,7 @@ function dayAt(x,y){var el=document.elementFromPoint(x,y);el=el&&el.closest&&el.
 function paint(d){if(!stroke||stroke.done[d])return;stroke.done[d]=1;var cur=S.days[d];
   if(stroke.mode==='clear'){if(cur){delete S.days[d];stroke.changed=true}}
   else if(cur!==S.brush){S.days[d]=S.brush;stroke.changed=true}
-  renderCell(d)}
+  renderCell(d);var c=grid.querySelector('[data-d="'+d+'"] .c');if(c&&stroke.mode!=='clear')c.classList.add('pop');buzz(8);renderCd()}
 function showDay(d){var id=S.days[d],t=typeOf(S.types,id),p=S.ym.split('-'),w=WD[new Date(+p[0],+p[1]-1,+d).getDay()];
   [].forEach.call(grid.querySelectorAll('.sel'),function(x){x.classList.remove('sel')});var c=grid.querySelector('[data-d="'+d+'"]');if(c)c.classList.add('sel');
   var ho=holOf(S.ym,d),pub=S.npub[d]!=null,txt=pub?S.npub[d]:(S.npriv[d]||'');NT.d=d;
