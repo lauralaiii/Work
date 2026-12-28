@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+    // 每個人一份班表：schedules/{自己的 uid}
+    match /schedules/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || myEmail() in resource.data.viewers);
+      allow write: if signedIn() && request.auth.uid == uid
+        && request.resource.data.viewers is list
+        && request.resource.data.viewers.size() <= 100;
+      // 每個月一份：schedules/{uid}/months/{YYYY-MM}
+      match /months/{month} {
+        allow read: if signedIn() && (request.auth.uid == uid
+          || myEmail() in get(/databases/$(database)/documents/schedules/$(uid)).data.viewers);
+        allow write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+  }
+}
