@@ -328,13 +328,20 @@ var db=null,auth=null,U={};
 
 /* ---------- 國定假日（行政院人事行政總處辦公日曆） ---------- */
 var HOL={"2025-01-01":["h","開國紀念日"],"2025-01-27":["h","小年夜"],"2025-01-28":["h","農曆除夕"],"2025-01-29":["h","春節"],"2025-01-30":["h","春節"],"2025-01-31":["h","春節"],"2025-02-08":["w","補行上班"],"2025-02-28":["h","和平紀念日"],"2025-04-03":["h","補假"],"2025-04-04":["h","兒童節及民族掃墓節"],"2025-05-30":["h","補假"],"2025-05-31":["h","端午節"],"2025-09-28":["h","孔子誕辰紀念日"],"2025-09-29":["h","補假"],"2025-10-06":["h","中秋節"],"2025-10-10":["h","國慶日"],"2025-10-24":["h","補假"],"2025-10-25":["h","臺灣光復暨金門古寧頭大捷紀念日"],"2025-12-25":["h","行憲紀念日"],"2026-01-01":["h","開國紀念日"],"2026-02-15":["h","小年夜"],"2026-02-16":["h","農曆除夕"],"2026-02-17":["h","春節"],"2026-02-18":["h","春節"],"2026-02-19":["h","春節"],"2026-02-20":["h","補假"],"2026-02-27":["h","補假"],"2026-02-28":["h","和平紀念日"],"2026-04-03":["h","補假"],"2026-04-04":["h","兒童節"],"2026-04-05":["h","清明節"],"2026-04-06":["h","補假"],"2026-05-01":["h","勞動節"],"2026-06-19":["h","端午節"],"2026-09-25":["h","中秋節"],"2026-09-28":["h","孔子誕辰紀念日/教師節"],"2026-10-09":["h","補假"],"2026-10-10":["h","國慶日"],"2026-10-25":["h","臺灣光復暨金門古寧頭大捷紀念日"],"2026-10-26":["h","補假"],"2026-12-25":["h","行憲紀念日"],"2027-01-01":["h","開國紀念日"],"2027-02-04":["h","小年夜"],"2027-02-05":["h","農曆除夕"],"2027-02-06":["h","春節"],"2027-02-07":["h","春節"],"2027-02-08":["h","春節"],"2027-02-09":["h","補假"],"2027-02-10":["h","補假"],"2027-02-28":["h","和平紀念日"],"2027-03-01":["h","補假"],"2027-04-04":["h","兒童節"],"2027-04-05":["h","清明節"],"2027-04-06":["h","補假"],"2027-04-30":["h","補假"],"2027-05-01":["h","勞動節"],"2027-06-09":["h","端午節"],"2027-09-15":["h","中秋節"],"2027-09-28":["h","孔子誕辰紀念日/教師節"],"2027-10-10":["h","國慶日"],"2027-10-11":["h","補假"],"2027-10-25":["h","臺灣光復暨金門古寧頭大捷紀念日"],"2027-12-24":["h","補假"],"2027-12-25":["h","行憲紀念日"],"2027-12-31":["h","補假"]};
-var HOLY={2025:1,2026:1,2027:1};
-function holLoad(y){if(HOLY[y])return;HOLY[y]=1;var k='shift_hol_'+y;
-  try{var c=localStorage.getItem(k);if(c){Object.assign(HOL,JSON.parse(c));return}}catch(e){}
-  fetch('https://cdn.jsdelivr.net/gh/ruyut/TaiwanCalendar/data/'+y+'.json').then(function(r){return r.ok?r.json():null}).then(function(a){if(!a)return;var o={};
-    a.forEach(function(d){var s=d.date,iso=s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8),wd=new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8)).getDay(),we=wd===0||wd===6,ds=(d.description||'').trim();
+var HOLY={};
+/* 每個年份：先用內建或快取，再於背景向資料來源確認最新版（最多每 3 天一次）；抓不到或資料不完整就沿用原本的 */
+function holLoad(y){if(HOLY[y])return;HOLY[y]=1;var k='shift_hol2_'+y,c=null;
+  try{c=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}
+  if(c&&c.o){holSet(y,c.o);if(Date.now()-(c.t||0)<3*864e5)return}
+  fetch('https://cdn.jsdelivr.net/gh/ruyut/TaiwanCalendar/data/'+y+'.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null}).then(function(a){
+    if(!Array.isArray(a)||a.length<360)return;var o={};
+    a.forEach(function(d){var s=String(d.date||''),iso=s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8),wd=new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8)).getDay(),we=wd===0||wd===6,ds=(d.description||'').trim();
       if(d.isHoliday&&(!we||ds))o[iso]=['h',ds||'放假'];else if(!d.isHoliday&&we)o[iso]=['w',ds||'補班']});
-    Object.assign(HOL,o);try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}renderMine();renderTog()}).catch(function(){})}
+    if(!Object.keys(o).length)return;
+    try{localStorage.setItem(k,JSON.stringify({t:Date.now(),o:o}))}catch(e){}
+    var ch=JSON.stringify(o)!==JSON.stringify(holYear(y));holSet(y,o);if(ch){renderMine();renderTog()}}).catch(function(){})}
+function holYear(y){var o={},p=y+'-';Object.keys(HOL).forEach(function(k){if(k.indexOf(p)===0)o[k]=HOL[k]});return o}
+function holSet(y,o){var p=y+'-';Object.keys(HOL).forEach(function(k){if(k.indexOf(p)===0)delete HOL[k]});Object.assign(HOL,o)}
 function holOf(ym,d){return HOL[ym+'-'+pad(+d)]||null}
 /* ---------- 小工具 ---------- */
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
