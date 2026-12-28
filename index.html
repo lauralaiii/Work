@@ -111,7 +111,9 @@ main{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px)
 .dot{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:4px}
 label.f{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
 input[type=text],input[type=email],input[type=time]{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);min-height:44px}
-input[type=time]{-webkit-appearance:none;appearance:none}
+.tsel{display:flex;align-items:center;gap:4px}
+.tsel select{flex:1;min-width:0;min-height:44px;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;font-size:16px;text-align:center}
+.tsel b{font-weight:700}
 .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .go{background:var(--ac);color:#fff;border:0;border-radius:11px;padding:11px 16px;font-weight:600}
 .sec{background:var(--bg);border:1px solid var(--bd);border-radius:11px;padding:10px 14px}
@@ -313,8 +315,8 @@ td .nt{display:block;font-size:10px;color:var(--mu);max-width:90px;overflow:hidd
       </div>
       <label class=chk><input type=checkbox id=tf_off>這是休假（不用上班，不算工時）</label>
       <div class=r2 id=tf_tm>
-        <div><label class=f for=tf_a>上班時間</label><input type=time id=tf_a value="08:00"></div>
-        <div><label class=f for=tf_b>下班時間</label><input type=time id=tf_b value="16:00"></div>
+        <div><label class=f for=tf_a_h>上班時間</label><div class=tsel data-for=tf_a><select id=tf_a_h aria-label=上班幾點></select><b>:</b><select id=tf_a_m aria-label=上班幾分></select></div><input type=hidden id=tf_a value="08:00"></div>
+        <div><label class=f for=tf_b_h>下班時間</label><div class=tsel data-for=tf_b><select id=tf_b_h aria-label=下班幾點></select><b>:</b><select id=tf_b_m aria-label=下班幾分></select></div><input type=hidden id=tf_b value="16:00"></div>
       </div>
       <p class=fine id=tf_hr></p>
       <label class=f>顏色</label>
@@ -650,12 +652,16 @@ function swatches(){$('tf_c').innerHTML=COLORS.map(function(c){return'<button ty
 $('tf_c').onclick=function(e){var b=e.target.closest('[data-c]');if(!b)return;TF.color=b.getAttribute('data-c');swatches()};
 function tfHr(){var off=$('tf_off').checked;$('tf_tm').hidden=off;var t={start:$('tf_a').value,end:$('tf_b').value,off:off};
   $('tf_hr').textContent=off?'':(t.start&&t.end?'共 '+fmtH(hrs(t))+(xn(t)?'（跨夜，下班是隔天）':''):'')}
-$('tf_off').onchange=$('tf_a').oninput=$('tf_b').oninput=tfHr;
+$('tf_off').onchange=tfHr;
+function tsFill(id){var v=$(id).value||'00:00',h=v.slice(0,2),m=v.slice(3,5),hs=$(id+'_h'),ms=$(id+'_m'),o='';
+  for(var i=0;i<24;i++)o+='<option value="'+pad(i)+'">'+pad(i)+'</option>';hs.innerHTML=o;o='';
+  var mm=[];for(var j=0;j<60;j+=5)mm.push(pad(j));if(mm.indexOf(m)<0){mm.push(m);mm.sort()}mm.forEach(function(x){o+='<option value="'+x+'">'+x+'</option>'});ms.innerHTML=o;hs.value=h;ms.value=m}
+['tf_a','tf_b'].forEach(function(id){$(id+'_h').onchange=$(id+'_m').onchange=function(){$(id).value=$(id+'_h').value+':'+$(id+'_m').value;tfHr()}});
 function openForm(id){var t=id?typeOf(S.types,id):null;TF.id=id||null;
   var used={};S.types.forEach(function(x){used[x.color]=1});
   TF.color=t?t.color:(COLORS.filter(function(c){return!used[c]})[0]||COLORS[0]);
   $('tf_h').textContent=t?'編輯班別':'新增班別';$('tf_n').value=t?t.name:'';$('tf_s').value=t?(t.short||''):'';
-  $('tf_off').checked=!!(t&&t.off);$('tf_a').value=t&&t.start?t.start:'08:00';$('tf_b').value=t&&t.end?t.end:'16:00';
+  $('tf_off').checked=!!(t&&t.off);$('tf_a').value=t&&t.start?t.start:'08:00';$('tf_b').value=t&&t.end?t.end:'16:00';tsFill('tf_a');tsFill('tf_b');
   $('tf_del').hidden=!t;$('tf_err').hidden=true;swatches();tfHr();$('tform').hidden=false;
   setTimeout(function(){$('tform').scrollIntoView({behavior:'smooth',block:'start'});if(!t)$('tf_n').focus()},30)}
 $('t_new').onclick=function(){openForm(null)};
