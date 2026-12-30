@@ -415,7 +415,7 @@ function isRed(ym,d){var ho=holOf(ym,d);if(ho)return ho[0]==='h';var p=ym.split(
 var APPV='2026-12-30c';
 /* 自動更新：打開時檢查有沒有新版本，有就重新載入（避免手機一直用舊的快取） */
 function chkUpd(){if(location.protocol.indexOf('http')!==0||window.__PREVIEW)return;
-  fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t.match(/var APPV='([^']+)'/);
+  fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t.match(/var APPV='([0-9a-z-]{6,})'/);
     if(m&&m[1]!==APPV){var k='shift_upd_'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}
       if(SYNC&&SYNC.n>0||S&&S.pend){setTimeout(chkUpd,3000);return}location.reload()}}).catch(function(){})}
 setTimeout(chkUpd,1500);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chkUpd()});
