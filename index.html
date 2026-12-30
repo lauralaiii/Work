@@ -358,6 +358,12 @@ td .nt{display:block;font-size:10px;color:var(--mu);max-width:90px;overflow:hidd
       <div id=flist style="margin-top:6px"></div>
       <p class=fine>想看別人的班表，請對方在他的「分享」頁加入你的 Gmail。</p>
     </div>
+    <div class=card>
+      <div style="font-weight:600">📳 震動</div>
+      <p class=fine style="margin:2px 0 8px">點下面的按鈕，手機有輕輕「喀」一下就代表可以震動。iPhone 需要在「設定 → 聲音與觸覺」開啟「系統觸覺回饋」。</p>
+      <button type=button class=lnk id=hap_t style="padding:8px 14px;font-size:14px">測試震動</button>
+    </div>
+    <p class=fine style="text-align:center" id=appv></p>
   </section>
 </main>
 
@@ -406,10 +412,17 @@ function holYear(y){var o={},p=y+'-';Object.keys(HOL).forEach(function(k){if(k.i
 function holSet(y,o){var p=y+'-';Object.keys(HOL).forEach(function(k){if(k.indexOf(p)===0)delete HOL[k]});Object.assign(HOL,o)}
 function holOf(ym,d){return HOL[ym+'-'+pad(+d)]||null}
 function isRed(ym,d){var ho=holOf(ym,d);if(ho)return ho[0]==='h';var p=ym.split('-'),w=new Date(+p[0],+p[1]-1,+d).getDay();return w===0||w===6}
+var APPV='2026-12-30c';
+/* 自動更新：打開時檢查有沒有新版本，有就重新載入（避免手機一直用舊的快取） */
+function chkUpd(){if(location.protocol.indexOf('http')!==0||window.__PREVIEW)return;
+  fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=t.match(/var APPV='([^']+)'/);
+    if(m&&m[1]!==APPV){var k='shift_upd_'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}
+      if(SYNC&&SYNC.n>0||S&&S.pend){setTimeout(chkUpd,3000);return}location.reload()}}).catch(function(){})}
+setTimeout(chkUpd,1500);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chkUpd()});
 var HAP=null;
 function buzz(p){try{if(navigator.vibrate&&navigator.vibrate(p))return}catch(e){}
   /* iPhone（iOS 18 以上）：點一下隱藏的 switch 開關會產生觸覺回饋 */
-  try{if(!HAP){var l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;l.setAttribute('aria-hidden','true');l.style.cssText='position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';l.appendChild(i);document.body.appendChild(l);HAP=l}HAP.click()}catch(e){}}
+  try{var l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');l.setAttribute('aria-hidden','true');l.style.display='none';l.appendChild(i);document.head.appendChild(l);l.click();document.head.removeChild(l);HAP=1}catch(e){}}
 /* ---------- 倒數提示（今天／明天／下一個休假） ---------- */
 var CD={};
 function subCd(){var a=todayYm(),b=ymAdd(a,1);[a,b].forEach(function(ym){if(CD[ym])return;CD[ym]={d:{}};
@@ -539,6 +552,7 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 $('st').onclick=function(){var m=pendingAny()?(navigator.onLine?'正在把資料傳到雲端，通常 1～2 秒就好。':'現在沒有網路。資料先存在這台裝置，連上網路後會自動上傳，不用重新排。'):
   SYNC.err?SYNC.err+'。請確認網路，或重新整理頁面。':window.__PREVIEW?'預覽版只存在這台裝置。正式版會自動上傳到你的 Google 帳號，換手機、電腦都看得到。':'你的班表都已經存到雲端了（最後一次 '+hhmm(SYNC.last)+'）。不用按儲存，排好就會自動上傳。';alert(m)};
 /* ---------- 分頁 ---------- */
+$('hap_t').onclick=function(){buzz(30);toast(navigator.vibrate?'已送出震動（Android）':'已送出震動：有「喀」一下就是成功')};$('appv').textContent='版本 '+APPV;
 $('tabs').onclick=function(e){var b=e.target.closest('button[data-v]');if(!b)return;S.view=b.getAttribute('data-v');
   if(S.view!=='mine'&&S.brush!=='look'){flush();S.esnap={};S.brush='look';renderBrushes();$('grid').classList.remove('paint')}
   [].forEach.call(this.children,function(x){x.classList.toggle('on',x===b)});
