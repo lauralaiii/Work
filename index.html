@@ -59,6 +59,8 @@ main{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px)
 .wk div:first-child,.wk div:last-child{color:var(--wn)}
 .grid{user-select:none;-webkit-user-select:none}
 .grid.paint{touch-action:none}
+.grid:not(.paint){touch-action:pan-y}
+.swh{text-align:center;font-size:12px;color:var(--mu);margin:6px 0 0}
 .day{min-height:62px;border-radius:10px;background:var(--we);border:1px solid var(--bd);padding:3px 2px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
 .day.blank{background:none;border:0}
 .day .n{font-size:12px;color:var(--mu);align-self:flex-start;padding-left:4px;line-height:1.2}
@@ -255,6 +257,7 @@ td .nt{display:block;font-size:10px;color:var(--mu);max-width:90px;overflow:hidd
       <div class="edbar look" id=edbar><span id=edtx>✏️ 排班中</span><button class=cancel id=cancel2 type=button hidden>✖ 取消</button><button class=done id=done2 type=button hidden>✅ 完成</button></div>
       <div class=wk><div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div></div>
       <div class=grid id=grid></div>
+      <div class=swh>👈 只查看時，左右滑動月曆可以換月份 👉</div>
       <div class=info id=info></div>
       <div class=sum id=sum></div>
       <div class=pay id=pay hidden><div id=payv></div><div id=payex></div></div>
@@ -268,6 +271,7 @@ td .nt{display:block;font-size:10px;color:var(--mu);max-width:90px;overflow:hidd
       <div class=mnav><button id=t_p type=button aria-label=上個月>‹</button><b id=t_t></b><button id=t_n type=button aria-label=下個月>›</button><button id=t_td class=tdy type=button>本月</button></div>
       <div class=ppl id=ppl></div>
       <div id=tog></div>
+      <div class=swh>👈 左右滑動月曆可以換月份 👉</div>
       <div class=info id=tinfo></div>
       <details class=mg id=mg><summary>👥 管理分享（隨時可以停止）</summary>
         <div class=mgh>我分享給這些人看</div><div id=mg_out></div>
@@ -628,6 +632,13 @@ function noteSave(){clearTimeout(NT.timer);NT.timer=null;SYNC.typing=false;var d
   if($('nt_ot')){var oh=+$('nt_ot').value||0,auto=(function(){delete S.ot[d];return otKind(d)})(),k=$('nt_ok').value;if(oh>0)S.ot[d]=k===auto?oh:{h:oh,k:k};otHint();renderPay()}
   var ym=S.ym;queueSave();flush();track(privRef('n-'+ym).set({n:S.npriv,ot:S.ot||{},ex:(S.ex||[]).filter(function(r){return r.n||r.a}),u:Date.now()})).catch(function(){}).then(function(){NT.t=false});renderCell(d);renderTog()}
 function noteRefresh(){var e=$('nt_t');if(!e||NT.t||document.activeElement===e||!NT.d)return;var d=NT.d,pub=S.npub[d]!=null;e.value=pub?S.npub[d]:(S.npriv[d]||'');$('nt_p').checked=pub}
+/* 只查看時：左右滑動換月份 */
+function swipeNav(el,ok){var sx=0,sy=0,st=0,on=false;
+  el.addEventListener('touchstart',function(e){if(!ok()||e.touches.length!==1){on=false;return}on=true;sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now()},{passive:true});
+  el.addEventListener('touchend',function(e){if(!on)return;on=false;var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5&&Date.now()-st<800){buzz(6);goMonth(ymAdd(S.ym,dx<0?1:-1))}},{passive:true})}
+swipeNav($('grid'),function(){return S.brush==='look'});
+swipeNav($('tog'),function(){return true});
 grid.addEventListener('pointerdown',function(e){var d=dayAt(e.clientX,e.clientY);if(!d)return;
   if(S.brush==='look'){showDay(d);return}
   if(!S.loaded||!S.brush){toast('班別還在載入，請稍等一下');return}
