@@ -21,4 +21,10 @@
 
 ## 試用版
 - claude.ai artifact「共享班表（預覽）」slug 313e9e80-8238-48fb-8314-a30cd1058c67
-- 由 index.html 把 Firebase 換成 localStorage 假資料產生（假登入＋範例朋友「小美」）
+- 由 index.html 把 Firebase 換成 localStorage 假資料產生（假登入，無範例朋友）
+- 產生方式：`python3 tools/build_preview.py index.html tools/shift_preview_shim.html /tmp/preview.html`，再用 publish_files 更新該 artifact
+
+## 自動更新（重要）
+- index.html 有 `var APPV='YYYY-MM-DDx'`；打開或切回 app 時會抓網站上的 index.html 比對，不同就自動重新載入
+- **每次改 index.html 都要把 APPV 改成新的值**，否則使用者手機不會自動換新版
+- 「設定・分享」頁最下面會顯示版本號，可請使用者確認

@@ -1,0 +1,19 @@
+<script>
+(function(){
+var K='shift_preview_v1';function load(){try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return{}}}var ST=load();
+function save(){try{localStorage.setItem(K,JSON.stringify(ST))}catch(e){}}
+var now=new Date(),ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+delete ST['schedules/demo'];Object.keys(ST).forEach(function(k){if(k.indexOf('schedules/demo/')===0)delete ST[k]});save();
+var L=[];function fire(){L.forEach(function(f){f()})}
+function clone(o){return o==null?o:JSON.parse(JSON.stringify(o))}
+function snap(id,d){return{id:id,exists:d!=null,metadata:{hasPendingWrites:false},data:function(){return clone(d)}}}
+function doc(path){return{collection:function(n){return col(path+'/'+n)},
+ update:function(o){ST[path]=Object.assign({},ST[path]||{},JSON.parse(JSON.stringify(o)));save();setTimeout(fire,0);return Promise.resolve()},set:function(o,opt){ST[path]=(opt&&opt.merge)?Object.assign({},ST[path]||{},clone(o)):clone(o);save();setTimeout(fire,0);return Promise.resolve()},
+ onSnapshot:function(cb){var last='#init';function f(){var k=JSON.stringify(ST[path]);if(k===last)return;last=k;cb(snap(path.split('/').pop(),ST[path]))}L.push(f);setTimeout(f,0);return function(){L=L.filter(function(x){return x!==f})}}}}
+function col(path){return{doc:function(id){return doc(path+'/'+id)},where:function(fl,op,v){return{onSnapshot:function(cb){var last='#init';function f(){var pre=path+'/',r=Object.keys(ST).filter(function(k){return k.indexOf(pre)===0&&k.slice(pre.length).indexOf('/')<0&&Array.isArray(ST[k][fl])&&ST[k][fl].indexOf(v)>=0});var k=JSON.stringify(r.map(function(x){return[x,ST[x]]}));if(k===last)return;last=k;cb({docs:r.map(function(x){return snap(x.slice(pre.length),ST[x])})})}L.push(f);setTimeout(f,0);return function(){}}}}}}
+var U={uid:'me',email:'me@preview.app',displayName:'我（預覽）'},cb=null,IN=localStorage.getItem('shift_preview_in')==='1';
+var auth={onAuthStateChanged:function(f){cb=f;setTimeout(function(){f(IN?U:null)},20)},signInWithPopup:function(){IN=true;localStorage.setItem('shift_preview_in','1');cb(U);return Promise.resolve()},signOut:function(){localStorage.removeItem('shift_preview_in');return Promise.resolve()}};
+window.firebase={initializeApp:function(){},auth:Object.assign(function(){return auth},{GoogleAuthProvider:function(){this.setCustomParameters=function(){}}}),firestore:function(){return{collection:col}}};
+window.FIREBASE_CONFIG={apiKey:'preview'};window.__PREVIEW=true;
+})();
+</script>
