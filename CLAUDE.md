@@ -10,10 +10,10 @@
 - 任何 Google 帳號都能登入（沒有白名單）
 
 ## 資料（Firestore）
-- `schedules/{uid}`：{name, email, viewers:[分享對象 email 小寫], types:[班別], theme, u}
+- `schedules/{uid}`：{name, email, viewers:[分享對象 email 小寫], types:[班別 {id,name,short,start,end,color,off,lp?:'f'全薪|'h'半薪|'z'無薪（請假假別）}], theme, u}
 - `schedules/{uid}/months/{YYYY-MM}`：{d:{"1":班別id,...}, u}
 - `schedules/{uid}/months/{YYYY-MM}` 另有 `n`：{"日":"備註"}（勾選「分享的人也看得到」的備註）
-- `schedules/{uid}/private/n-{YYYY-MM}`：{n:{日:私人備註}, ot:{日:時數 或 {h,k:'w'平日|'r'休息日|'h'國定假日}}, ex:[{n,a,t:'+'|'-'}] 當月其他加扣項}；`private/pay`：{mode:'month'|'hour'|'day', base, trate:{班別id:時薪或每班薪}, allow:{班別id:津貼}, mult 國定假日倍數, otc:{w|r|h:[前N小時,倍數,再N小時,倍數,之後倍數]}（空白＝勞基法預設，見 otDef）, oth 加班時薪, plus:[{n,a}], minus:[{n,a}]}
+- `schedules/{uid}/private/n-{YYYY-MM}`：{n:{日:私人備註}, ot:{日:時數 或 {h,k:'w'平日|'r'休息日|'h'國定假日}}, ex:[{n,a,t:'+'|'-'}] 當月其他加扣項}；`private/pay`：{mode:'month'|'hour'|'day', base, trate:{班別id:時薪或每班薪}, allow:{班別id:津貼}, mult 國定假日倍數, otc:{w|r|h:[前N小時,倍數,再N小時,倍數,之後倍數]}（空白＝勞基法預設，見 otDef）, oth 加班時薪, lh 請假一天幾小時(預設8), plus:[{n,a}], minus:[{n,a}]}
 - 誰能看：本人，或 email 在對方 `viewers` 裡的人（唯讀）；`private/` 只有本人
 - 國定假日：index.html 內嵌 2025–2027（來源 github.com/ruyut/TaiwanCalendar，人事行政總處辦公日曆）；每個年份都會在背景向 cdn.jsdelivr.net 確認最新版（每 3 天最多一次，快取在 localStorage），抓不到就用內建/快取
 - 規則在 `firestore.rules`；改了要把全文給使用者貼到
